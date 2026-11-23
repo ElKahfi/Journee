@@ -1,0 +1,15 @@
+# Local development database only. Production uses managed Postgres (Neon).
+services:
+  db:
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_USER: journee
+      POSTGRES_PASSWORD: journee_dev
+      POSTGRES_DB: journee
+    ports:
+      - "5433:5432"
+    volumes:
+      - journee_pg:/var/lib/postgresql/data
+
+volumes:
+  journee_pg:

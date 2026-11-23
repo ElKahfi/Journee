@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+/* Journee design tokens (APP_SPEC §10). Values estimated from the Figma file. */
+@theme {
+  --color-indigo-deep: #2e2a6b;
+  --color-indigo: #3b3591;
+  --color-periwinkle: #7b7fe0;
+  --color-lavender: #f1f0fb;
+  --color-navy: #17152e;
+  --color-sun: #f2c14e;
+  --color-sun-dark: #d9a62f;
+  --color-ember: #e8742a;
+  --color-ink: #1f1d3a;
+  --color-card: #221f45;
+  --color-card-2: #2c2860;
+  --color-muted: #5f5c7a;
+
+  --color-status-completed: #3fbf7f;
+  --color-status-progress: #f2c14e;
+  --color-status-available: #8b8ff0;
+  --color-status-locked: #6b6a7d;
+}
+
+/* "inline" so the font variable (set by next/font on <body>) resolves where it's used. */
+@theme inline {
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: #ffffff;
+  color: var(--color-ink);
+  font-family: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+}

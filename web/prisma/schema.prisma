@@ -1,0 +1,336 @@
+// Journee database schema. Mirrors docs/APP_SPEC.md §9.
+// Rule: store raw facts only. Skill status, learning %, readiness, stage and
+// recommendation are DERIVED from these tables at read time (APP_SPEC §7).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Users ----------
+
+enum Role {
+  learner
+  reviewer
+}
+
+model User {
+  id             String    @id @default(cuid())
+  name           String
+  email          String    @unique
+  passwordHash   String?   // null when the user signs in with Google only
+  googleId       String?   @unique
+  locale         String    @default("id")
+  educationLevel String?
+  weeklyHours    String?
+  role           Role      @default(learner)
+  createdAt      DateTime  @default(now())
+
+  careers           UserCareer[]
+  lessonProgress    LessonProgress[]
+  attempts          Attempt[]
+  assessmentResults AssessmentResult[]
+  evidence          Evidence[]          @relation("EvidenceOwner")
+  reviewedEvidence  Evidence[]          @relation("EvidenceReviewer")
+}
+
+// ---------- Careers and skills ----------
+
+enum CareerStatus {
+  available
+  coming_soon
+}
+
+model Career {
+  id         String       @id @default(cuid())
+  slug       String       @unique
+  title      String
+  summary    String
+  status     CareerStatus @default(coming_soon)
+  contentRef String?      // path to the Markdown/YAML content file
+
+  skills        Skill[]
+  users         UserCareer[]
+  assessments   Assessment[]
+  roadmapStages RoadmapStage[]
+}
+
+enum UserCareerState {
+  active
+  paused
+}
+
+model UserCareer {
+  userId   String
+  careerId String
+  state    UserCareerState @default(active)
+  chosenAt DateTime        @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  career Career @relation(fields: [careerId], references: [id], onDelete: Cascade)
+
+  @@id([userId, careerId])
+}
+
+enum SkillTier {
+  foundation
+  supporting
+  advanced
+  capstone
+}
+
+model Skill {
+  id       String    @id @default(cuid())
+  careerId String
+  slug     String
+  title    String
+  tier     SkillTier
+  order    Int
+
+  career     Career        @relation(fields: [careerId], references: [id], onDelete: Cascade)
+  requires   SkillPrereq[] @relation("SkillRequires")   // skills this one needs
+  requiredBy SkillPrereq[] @relation("SkillRequiredBy") // skills that need this one
+  modules    Module[]
+  tests      Test[]
+  questions  Question[]
+  evidence   EvidenceSkill[]
+
+  @@unique([careerId, slug])
+}
+
+// The prerequisite graph: skillId needs requiresSkillId to be Completed first.
+model SkillPrereq {
+  skillId         String
+  requiresSkillId String
+
+  skill         Skill @relation("SkillRequires", fields: [skillId], references: [id], onDelete: Cascade)
+  requiresSkill Skill @relation("SkillRequiredBy", fields: [requiresSkillId], references: [id], onDelete: Cascade)
+
+  @@id([skillId, requiresSkillId])
+}
+
+// ---------- Learning (Course) ----------
+
+model Module {
+  id      String @id @default(cuid())
+  skillId String
+  title   String
+  order   Int
+
+  skill   Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+}
+
+enum LessonType {
+  video
+  article
+  exercise
+}
+
+model Lesson {
+  id         String     @id @default(cuid())
+  moduleId   String
+  type       LessonType
+  title      String
+  minutes    Int
+  contentRef String
+  order      Int
+
+  module   Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  progress LessonProgress[]
+}
+
+enum LessonState {
+  started
+  done
+}
+
+model LessonProgress {
+  userId    String
+  lessonId  String
+  state     LessonState
+  updatedAt DateTime    @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@id([userId, lessonId])
+}
+
+// ---------- Proving (Skill Lab) ----------
+
+enum TestType {
+  mcq
+  short
+  practical
+  case_study
+  project
+}
+
+model Test {
+  id         String   @id @default(cuid())
+  skillId    String
+  title      String
+  type       TestType
+  difficulty Int      // 1 = easy, 3 = hard
+  minutes    Int
+  passMark   Int      @default(70)
+  timed      Boolean  @default(false)
+
+  skill     Skill      @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  questions Question[]
+  attempts  Attempt[]
+}
+
+// The initial career assessment (APP_SPEC §5.7). Versioned so old results stay readable.
+model Assessment {
+  id       String @id @default(cuid())
+  careerId String
+  version  Int
+
+  career    Career             @relation(fields: [careerId], references: [id], onDelete: Cascade)
+  questions Question[]
+  results   AssessmentResult[]
+
+  @@unique([careerId, version])
+}
+
+enum QuestionType {
+  mcq
+  short
+  practical
+}
+
+// A question belongs to either a Test or the Assessment.
+model Question {
+  id           String       @id @default(cuid())
+  testId       String?
+  assessmentId String?
+  skillId      String
+  type         QuestionType
+  prompt       String
+  options      Json?        // array of option strings for mcq
+  answerKey    Json
+  explanation  String
+  order        Int
+
+  test       Test?           @relation(fields: [testId], references: [id], onDelete: Cascade)
+  assessment Assessment?     @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  skill      Skill           @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  answers    AttemptAnswer[]
+}
+
+model Attempt {
+  id         String    @id @default(cuid())
+  userId     String
+  testId     String
+  score      Int?      // 0–100, null until finished
+  passed     Boolean?
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  test    Test            @relation(fields: [testId], references: [id], onDelete: Cascade)
+  answers AttemptAnswer[]
+
+  @@index([userId, testId])
+}
+
+enum Confidence {
+  not_sure
+  fairly_sure
+  sure
+}
+
+model AttemptAnswer {
+  attemptId  String
+  questionId String
+  answer     Json
+  correct    Boolean
+  confidence Confidence?
+
+  attempt  Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([attemptId, questionId])
+}
+
+model AssessmentResult {
+  id             String   @id @default(cuid())
+  userId         String
+  assessmentId   String
+  perSkillLevels Json     // { "<skillSlug>": "beginner" | "developing" | "proficient" }
+  answers        Json     // [{ questionId, answer, correct, confidence }]
+  createdAt      DateTime @default(now())
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ---------- Evidence (Profile) ----------
+
+enum EvidenceType {
+  project
+  certificate
+  link
+  assignment
+  experience
+}
+
+enum EvidenceStatus {
+  pending
+  accepted
+  returned
+}
+
+model Evidence {
+  id          String         @id @default(cuid())
+  userId      String
+  type        EvidenceType
+  title       String
+  description String
+  url         String?
+  fileRef     String?
+  org         String?
+  role        String?
+  startDate   DateTime?
+  endDate     DateTime?
+  status      EvidenceStatus @default(pending)
+  reviewerId  String?
+  feedback    String?
+  createdAt   DateTime       @default(now())
+
+  user     User            @relation("EvidenceOwner", fields: [userId], references: [id], onDelete: Cascade)
+  reviewer User?           @relation("EvidenceReviewer", fields: [reviewerId], references: [id])
+  skills   EvidenceSkill[]
+}
+
+model EvidenceSkill {
+  evidenceId String
+  skillId    String
+
+  evidence Evidence @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
+  skill    Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([evidenceId, skillId])
+}
+
+// ---------- Roadmap ----------
+
+model RoadmapStage {
+  id       String @id @default(cuid())
+  careerId String
+  order    Int
+  title    String
+  doneRule Json   // e.g. { "skillsCompleted": ["data-literacy", ...] }
+
+  career Career @relation(fields: [careerId], references: [id], onDelete: Cascade)
+
+  @@unique([careerId, order])
+}
