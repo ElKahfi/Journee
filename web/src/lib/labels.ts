@@ -1,5 +1,6 @@
 // Labels shared by server and client code (no server-only imports here).
-export type SkillStatus = "locked" | "available" | "in_progress" | "completed";
+// Skill Lab status (D14): proof only. Course learning never changes it.
+export type SkillStatus = "not_proven" | "on_paper" | "attempted" | "verified";
 export type Level = "not_assessed" | "beginner" | "developing" | "proficient";
 
 export const LEVEL_LABEL: Record<Level, string> = {
@@ -10,11 +11,27 @@ export const LEVEL_LABEL: Record<Level, string> = {
 };
 
 export const STATUS_LABEL: Record<SkillStatus, string> = {
-  locked: "Locked",
-  available: "Available",
-  in_progress: "In Progress",
-  completed: "Completed",
+  not_proven: "Not proven",
+  on_paper: "On paper",
+  attempted: "Tested, not passed",
+  verified: "Verified",
 };
+
+export const STATUS_HINT: Record<SkillStatus, string> = {
+  not_proven: "No claim and no proof yet.",
+  on_paper: "You claim it (CV, yourself, or the counselor). Not proven yet.",
+  attempted: "You took the test but did not reach the pass mark yet.",
+  verified: "Proven by a passed test or accepted evidence.",
+};
+
+export type ClaimSourceKey = "cv" | "self" | "counselor";
+export const CLAIM_SOURCE_LABEL: Record<ClaimSourceKey, string> = {
+  cv: "your CV",
+  self: "your own declaration",
+  counselor: "a counselor chat",
+};
+
+export const IMPORTANCE_LABEL = { required: "Required", plus: "Plus" } as const;
 
 export const TIER_LABEL = {
   foundation: "Foundation",

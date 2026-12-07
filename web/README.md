@@ -10,7 +10,8 @@ docker compose up -d        # start local Postgres (port 5433)
 cp .env.example .env        # first time only, then set AUTH_SECRET
 npx prisma migrate dev      # create/update tables
 npx prisma db seed          # load content + demo accounts (RESETS demo data)
-npm run dev                 # http://localhost:3000
+npm run db:market           # (re)load role levels, pay benchmarks, skill demand, lesson tags; keeps user data
+npm run dev                 # http://localhost:3000 (use `npm run dev -- -p 3100` if 3000 is taken)
 ```
 
 ## Demo accounts (local test data, created by `prisma/seed.ts`)
@@ -46,15 +47,23 @@ Run `npx prisma db seed` before a demo to reset both accounts to this starting s
 
 ```text
 src/app/                 routes (one folder per URL)
-src/app/actions/         server actions: auth, onboarding, assessment, lessons, tests, evidence, settings
-src/lib/progress.ts      ALL derived logic: skill status, %, level, readiness, recommendation, roadmap stage
+src/app/actions/         server actions: auth, onboarding, assessment, lessons, tests, evidence, settings,
+                         claims (On paper + target level), cv, counselor
+src/lib/progress.ts      ALL derived logic: skill status, readiness per role level, recommended path, roadmap stage
+src/ai/                  provider interface (provider.ts), CV reader (cv.ts), counselor (counselor.ts + counselor-scope.md)
+src/content/market/      loads data/ into the database (role levels, demand, lesson tags)
+data/benchmarks/         pay benchmarks per role level, with sources and dates (never invent figures)
+data/demand/             which skills each role level needs, market-backed or assumption, with sources
+storage/                 encrypted CV files (git-ignored, never served)
 src/lib/auth.ts          signed-cookie sessions
 src/content/             careers, career details, Data Analyst skills/lessons/tests/assessment (Bahasa Indonesia)
 src/components/          shell, skill map, question runner, UI kit
 prisma/                  schema, migrations, seed
 ```
 
-**Key design rule:** status, %, readiness, stage and recommendation are never stored. They are computed from raw records (lesson progress, test attempts, evidence, assessment) in `src/lib/progress.ts`, so they can't go stale.
+**Key design rule:** status, %, readiness, stage and the recommended path are never stored. They are computed from raw records (claims, test attempts, evidence, lesson progress, assessment) in `src/lib/progress.ts`, so they can't go stale.
+
+**Product rule (D14–D16):** Skill Lab proves, Course teaches. A skill is *On paper* when claimed (CV, self, counselor) and *Verified* only by a passed test or accepted evidence. Nothing is locked. Readiness is measured against a target role level and always shows Verified and On paper apart.
 
 ## Demo simplifications (not production-ready yet)
 
@@ -67,3 +76,5 @@ prisma/                  schema, migrations, seed
 - **Practical tests** (SQL, cleaning, charts) are scenario-based multiple choice, not a live SQL editor.
 - **Other 7 careers**: info pages only, "Coming soon".
 - **Not deployed**: runs locally only. Next step is Neon + Vercel.
+- **AI provider**: development uses the local Claude Code CLI (`AI_PROVIDER=claude-code`), which bills the developer's own Claude account. Production uses the Claude API (`AI_PROVIDER=anthropic`, official `@anthropic-ai/sdk`, needs `ANTHROPIC_API_KEY`). Each call logs its cost, computed from token usage.
+- **Market data**: first version, from search-result summaries. Verify each source page before relying on it.

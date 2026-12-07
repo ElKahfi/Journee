@@ -4,8 +4,8 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { loadCareerState, LEVEL_LABEL, type Level } from "@/lib/progress";
 import { AppShell } from "@/components/AppShell";
-import { Ring, btn, card } from "@/components/ui";
-import { ReadinessExplainer } from "@/components/ReadinessExplainer";
+import { btn, card } from "@/components/ui";
+import { ReadinessPanel } from "@/components/ReadinessExplainer";
 
 // Assessment result (APP_SPEC §5.8).
 
@@ -50,21 +50,24 @@ export default async function AssessmentResultPage({ params }: { params: Promise
             <p className="mt-1 font-bold">
               Stage {state.currentStage.order} · {state.currentStage.title}
             </p>
-            <div className="mt-4">
-              <Ring pct={state.readiness.total} size={110} sub="readiness" />
+            <p className="mt-3 text-xs text-white/60">
+              The assessment estimates your level. It does not prove a skill. Take Skill Lab tests to verify skills, or
+              upload your CV to add what you already have On paper.
+            </p>
+            <div className="mt-4 rounded-xl bg-black/15 p-3">
+              <ReadinessPanel r={state.readiness} careerTitle={state.careerTitle} compact />
             </div>
-            <ReadinessExplainer r={state.readiness} />
           </div>
           {rec && (
             <div className="rounded-2xl border border-ember/60 bg-card p-5">
               <p className="text-xs font-bold uppercase tracking-widest text-ember">Recommended next step</p>
               <p className="mt-2 text-lg font-bold">{rec.skill.title}</p>
               <p className="mt-1 text-sm text-white/75">{rec.reason}</p>
-              <Link
-                href={rec.skill.firstOpenLessonId ? `/course/lesson/${rec.skill.firstOpenLessonId}` : `/lab/skill/${rec.skill.slug}`}
-                className={`${btn.accent} mt-4 w-full`}
-              >
-                Start {rec.skill.title}
+              <Link href={`/lab/skill/${rec.skill.slug}`} className={`${btn.accent} mt-4 w-full`}>
+                Open {rec.skill.title} in Skill Lab
+              </Link>
+              <Link href="/profile/cv" className={`${btn.ghost} mt-2 w-full`}>
+                Upload your CV
               </Link>
             </div>
           )}

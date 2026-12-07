@@ -2,10 +2,13 @@ import Link from "next/link";
 import { requireLearner } from "@/lib/current";
 import { db } from "@/lib/db";
 import { AppShell } from "@/components/AppShell";
-import { Bar, LevelChip, Ring, StatusChip, btn, card } from "@/components/ui";
-import { ReadinessExplainer } from "@/components/ReadinessExplainer";
+import { ImportanceChip, StatusChip, btn, card } from "@/components/ui";
+import { ReadinessPanel } from "@/components/ReadinessExplainer";
+import { RoleLevelPicker } from "@/components/RoleLevelPicker";
+import { CLAIM_SOURCE_LABEL } from "@/lib/labels";
+import { NOT_COVERED } from "@/content/market";
 
-// Profile (APP_SPEC §5.16): proof, not just course progress.
+// Profile: where you stand in the job market. Proof and claims, kept apart (D14, D16).
 export const metadata = { title: "Profile — Journee" };
 
 const EVIDENCE_STATUS: Record<string, string> = {
@@ -17,7 +20,7 @@ const EVIDENCE_STATUS: Record<string, string> = {
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ submitted?: string }> }) {
   const { user, state } = await requireLearner();
   const { submitted } = await searchParams;
-  const [evidence, attempts, careers] = await Promise.all([
+  const [evidence, attempts, careers, cvs] = await Promise.all([
     db.evidence.findMany({
       where: { userId: user.id },
       include: { skills: { include: { skill: true } } },
@@ -30,13 +33,15 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       take: 8,
     }),
     db.userCareer.findMany({ where: { userId: user.id }, include: { career: true } }),
+    db.cvUpload.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 3 }),
   ]);
-  const badges = state.skills.filter((s) => s.status === "completed");
+  const badges = state.skills.filter((s) => s.status === "verified");
   const r = state.readiness;
-  const tip =
-    r.ability <= r.evidence
-      ? "Verify another skill with a test to raise your Ability score the most."
-      : "Add a project as evidence to raise your Evidence score.";
+  const tip = r.toVerify.length
+    ? `${r.toVerify[0].title} is on paper. A passed test makes it Verified.`
+    : r.gaps.length
+      ? `${r.gaps[0].title} is a required gap for your target level.`
+      : "Add a project as evidence to raise your evidence quality.";
   const initials = user.name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 
   return (
@@ -74,18 +79,29 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[300px_1fr]">
         <div className="space-y-5">
-          <section className={`${card} text-center`}>
-            <h2 className="font-bold">Readiness</h2>
-            <div className="mt-3">
-              <Ring pct={r.total} size={100} sub="guidance score" />
-            </div>
-            <div className="mt-4 space-y-3 text-left">
-              <Bar pct={r.knowledge} label="Knowledge" color="bg-status-available" />
-              <Bar pct={r.ability} label="Ability" color="bg-sun" />
-              <Bar pct={r.evidence} label="Evidence" color="bg-status-completed" />
-            </div>
-            <p className="mt-3 text-left text-xs text-white/65">{tip}</p>
-            <ReadinessExplainer r={r} />
+          <section className={card}>
+            <ReadinessPanel r={r} careerTitle={state.careerTitle} />
+            <p className="mt-3 text-xs text-white/65">Next: {tip}</p>
+          </section>
+
+          <section className={card}>
+            <h2 className="font-bold">CV / resume</h2>
+            <p className="mt-1 text-sm text-white/70">Upload your CV to add what you already have On paper.</p>
+            {cvs.length > 0 && (
+              <ul className="mt-3 space-y-1 text-xs text-white/70">
+                {cvs.map((c) => (
+                  <li key={c.id} className="flex justify-between gap-2">
+                    <Link href={`/profile/cv/${c.id}`} className="truncate hover:underline">
+                      {c.fileName}
+                    </Link>
+                    <span className="shrink-0 capitalize">{c.status}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link href="/profile/cv" className={`${btn.ghost} mt-3 w-full`}>
+              Upload CV
+            </Link>
           </section>
 
           <section className={card}>
@@ -94,7 +110,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               {careers.map((c) => (
                 <li key={c.careerId} className={`flex justify-between ${c.state === "paused" ? "text-white/45" : ""}`}>
                   <span>{c.career.title}</span>
-                  <span className="text-xs">{c.state === "active" ? `Primary · ${r.total}%` : "Paused"}</span>
+                  <span className="text-xs">{c.state === "active" ? `Primary · ${r.verifiedPct}% verified` : "Paused"}</span>
                 </li>
               ))}
             </ul>
@@ -102,6 +118,19 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </div>
 
         <div className="space-y-5">
+          <section id="target" className={`${card} scroll-mt-24`}>
+            <h2 className="font-bold">Target role level</h2>
+            <p className="mt-1 text-sm text-white/70">Readiness and the recommended path are measured against this level.</p>
+            <div className="mt-3">
+              <RoleLevelPicker levels={state.roleLevels} currentId={r.roleLevel?.id} back="/profile#target" />
+            </div>
+            {NOT_COVERED.length > 0 && (
+              <p className="mt-3 text-xs text-white/55">
+                Also asked for in postings, not covered by Journee yet: {NOT_COVERED.map((n) => `${n.skill} (${n.importance})`).join(", ")}.
+              </p>
+            )}
+          </section>
+
           <section className={card}>
             <h2 className="font-bold">Skills</h2>
             <div className="mt-3 overflow-x-auto">
@@ -109,9 +138,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 <thead className="text-xs text-white/50">
                   <tr>
                     <th className="py-2 pr-3 font-semibold">Skill</th>
-                    <th className="py-2 pr-3 font-semibold">Level</th>
+                    <th className="py-2 pr-3 font-semibold">For {r.roleLevel?.title ?? "level"}</th>
                     <th className="py-2 pr-3 font-semibold">Status</th>
-                    <th className="py-2 font-semibold">Learned</th>
+                    <th className="py-2 font-semibold">Based on</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -122,9 +151,17 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                           {s.title}
                         </Link>
                       </td>
-                      <td className="py-2 pr-3"><LevelChip level={s.level} /></td>
+                      <td className="py-2 pr-3"><ImportanceChip importance={s.importance} basis={s.basis} /></td>
                       <td className="py-2 pr-3"><StatusChip status={s.status} /></td>
-                      <td className="py-2 text-white/70">{s.learningPct}%</td>
+                      <td className="py-2 text-xs text-white/70">
+                        {s.verifiedBy
+                          ? `passed ${s.verifiedBy}`
+                          : s.claims.length
+                            ? s.claims.map((c) => CLAIM_SOURCE_LABEL[c.source]).join(", ")
+                            : s.attempts
+                              ? `best test ${s.bestScore}%`
+                              : "—"}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

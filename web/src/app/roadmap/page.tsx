@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireLearner } from "@/lib/current";
 import { AppShell } from "@/components/AppShell";
 import { btn, card } from "@/components/ui";
+import { STATUS_LABEL } from "@/lib/labels";
 import { stages as stageContent } from "@/content/data-analyst";
 
 // Roadmap (APP_SPEC §5.15): 7 real stages with milestones, current stage card, "This week".
@@ -19,13 +20,14 @@ export default async function RoadmapPage({ searchParams }: { searchParams: Prom
   // "This week": open skills of the viewed stage first, then the recommendation.
   const n = WEEKLY_ACTIONS[user.weeklyHours ?? ""] ?? 2;
   const weekly: { label: string; href: string }[] = [];
-  if (state.recommendation) {
-    const r = state.recommendation.skill;
-    if (r.firstOpenLessonId && r.learningPct < 100) weekly.push({ label: `Continue ${r.title} lessons`, href: `/course/lesson/${r.firstOpenLessonId}` });
-    if (r.test?.questionCount && r.prereqsMet) weekly.push({ label: `Take the ${r.title} skill test`, href: `/lab/skill/${r.slug}` });
-  }
-  for (const s of state.skills.filter((k) => k.status === "available" && k.slug !== state.recommendation?.skill.slug)) {
-    weekly.push({ label: `Start ${s.title}`, href: `/lab/skill/${s.slug}` });
+  // Follow the recommended path: prove first; study only where there is a real gap.
+  for (const p of state.path) {
+    const r = p.skill;
+    if (p.kind === "verify") weekly.push({ label: `Verify ${r.title} (on paper now)`, href: `/lab/skill/${r.slug}` });
+    else {
+      if (r.firstOpenLessonId && r.learningPct < 100) weekly.push({ label: `Study ${r.title} in Course`, href: `/course/${r.slug}` });
+      weekly.push({ label: `Take the ${r.title} skill test`, href: `/lab/skill/${r.slug}` });
+    }
   }
   if (current.order >= 5) weekly.push({ label: "Add a piece of evidence", href: "/profile/evidence/new" });
 
@@ -91,7 +93,7 @@ export default async function RoadmapPage({ searchParams }: { searchParams: Prom
                     <span className={m.done ? "text-status-completed" : "text-white/50"}>{m.done ? "✓" : "○"}</span> {m.label}
                     {sk && !m.done && (
                       <span className="ml-2 text-xs text-white/50">
-                        {sk.status === "locked" ? "locked" : `${sk.learningPct}% learned`}
+                        {STATUS_LABEL[sk.status]}
                       </span>
                     )}
                   </span>

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import type { CareerState, SkillState } from "@/lib/progress";
-import { Bar, StatusChip } from "./ui";
+import { Bar } from "./ui";
 
-// Course library (APP_SPEC §5.13): sidebar of skills + learning path for the selected skill.
+// Course library: study material only (D14). Nothing here marks a skill as proven, so no
+// Skill Lab status appears. Each lesson shows the skills it helps with, as tags (D20).
 
 export async function CourseView({
   state,
@@ -17,8 +18,10 @@ export async function CourseView({
   const total = state.skills.reduce((n, s) => n + s.totalLessons, 0);
   const done = state.skills.reduce((n, s) => n + s.doneLessons, 0);
   const overall = total ? Math.round((done / total) * 100) : 0;
-  const recommended = state.skills
-    .filter((s) => s.status === "in_progress" || s.status === "available")
+  // Study suggestions follow the Skill Lab path: skills you still need to prove.
+  const recommended = state.path
+    .filter((p) => p.kind !== "verify")
+    .map((p) => p.skill)
     .filter((s) => s.learningPct < 100)
     .slice(0, 3);
 
@@ -35,7 +38,10 @@ export async function CourseView({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-extrabold sm:text-3xl">{state.careerTitle} Course</h1>
-          <p className="mt-1 text-sm text-white/65">Lessons are in Bahasa Indonesia.</p>
+          <p className="mt-1 text-sm text-white/65">
+            Study material for the skills you want to prove. Lessons are in Bahasa Indonesia. Your progress here does not
+            change your Skill Lab status.
+          </p>
         </div>
         <div className="w-full sm:w-72">
           <Bar pct={overall} color="bg-status-completed" label={`${done} of ${total} lessons completed`} />
@@ -46,7 +52,7 @@ export async function CourseView({
         <aside className="rounded-2xl border border-white/10 bg-card p-3">
           {recommended.length > 0 && (
             <>
-              <p className="px-2 pt-1 text-xs font-bold uppercase tracking-widest text-sun">Recommended for you</p>
+              <p className="px-2 pt-1 text-xs font-bold uppercase tracking-widest text-sun">Suggested to study</p>
               <ul className="mb-3 mt-1">
                 {recommended.map((s) => (
                   <li key={s.slug}>
@@ -73,7 +79,9 @@ export async function CourseView({
                 <Link key={s.slug} href={`/course/${s.slug}`} className="rounded-2xl border border-white/10 bg-card p-5 hover:border-sun/60">
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-bold">{s.title}</p>
-                    <StatusChip status={s.status} />
+                    {recommended.some((r) => r.slug === s.slug) && (
+                      <span className="rounded-full bg-sun/15 px-2 py-0.5 text-xs font-bold text-sun">Suggested</span>
+                    )}
                   </div>
                   <p className="mt-1 text-xs text-white/60">
                     {s.totalLessons} lessons · {s.doneLessons} done
@@ -87,10 +95,9 @@ export async function CourseView({
           ) : (
             <div>
               <h2 className="text-xl font-bold">{selected.title} Learning Path</h2>
-              {!selected.prereqsMet && (
-                <p className="mt-2 rounded-xl bg-white/5 p-3 text-sm text-white/70">
-                  You can study this now. The test unlocks after{" "}
-                  {selected.missingPrereqs.map((p) => state.bySlug[p]?.title).join(" and ")}.
+              {selected.prereqs.length > 0 && (
+                <p className="mt-2 text-sm text-white/65">
+                  Builds on: {selected.prereqs.map((p) => state.bySlug[p]?.title).join(", ")}.
                 </p>
               )}
               {modules.map((m) => {
@@ -125,6 +132,7 @@ export async function CourseView({
                             </div>
                             <p className="mt-3 flex-1 font-bold">{l.title}</p>
                             <p className="mt-1 text-xs text-white/55">⏱ {l.minutes} min</p>
+                            <SkillTags slugs={[selected.slug, ...l.alsoHelps]} state={state} />
                             <Link
                               href={`/course/lesson/${l.id}`}
                               className={`mt-3 rounded-full py-1.5 text-center text-sm font-bold ${
@@ -142,7 +150,7 @@ export async function CourseView({
               })}
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link href={`/lab/skill/${selected.slug}`} className="rounded-full border border-white/25 px-5 py-2.5 text-sm font-bold hover:bg-white/10">
-                  Go to Skill Lab: {selected.title}
+                  Ready? Prove {selected.title} in Skill Lab
                 </Link>
               </div>
             </div>
@@ -164,5 +172,18 @@ function SideLink({ s, active }: { s: SkillState; active: boolean }) {
       <span className="truncate">{s.title}</span>
       <span className="text-xs opacity-75">{s.learningPct}%</span>
     </Link>
+  );
+}
+
+export function SkillTags({ slugs, state }: { slugs: string[]; state: CareerState }) {
+  const unique = [...new Set(slugs)].filter((sl) => state.bySlug[sl]);
+  return (
+    <p className="mt-2 flex flex-wrap gap-1" aria-label="Helps with">
+      {unique.map((sl) => (
+        <span key={sl} className="rounded-full bg-status-available/15 px-2 py-0.5 text-[11px] font-bold text-status-available">
+          # {state.bySlug[sl].title}
+        </span>
+      ))}
+    </p>
   );
 }

@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { loadCareerState } from "@/lib/progress";
 import { AppShell } from "@/components/AppShell";
 import { btn, card } from "@/components/ui";
+import { STATUS_LABEL } from "@/lib/labels";
 
 // Test result (APP_SPEC §5.12): score, review, what changed, one next action.
 
@@ -30,20 +31,17 @@ export default async function TestResult({
   const s = state.bySlug[attempt.test.skill.slug];
   // "Before" = same state without this attempt. The difference is what this attempt changed.
   const before = await loadCareerState(user.id, { careerSlug: state.careerSlug, excludeAttemptId: attempt.id });
-  const newlyUnlocked = state.skills.filter((k) => before.bySlug[k.slug]?.status === "locked" && k.status !== "locked");
   const minutes = attempt.finishedAt ? Math.max(1, Math.round((+attempt.finishedAt - +attempt.startedAt) / 60000)) : null;
   const allAttempts = await db.attempt.count({ where: { userId: user.id, testId: id, finishedAt: { not: null } } });
   const passed = Boolean(attempt.passed);
 
   const wrongLesson = !passed ? s.firstOpenLessonId : null;
   const next = passed
-    ? newlyUnlocked[0]
-      ? { href: `/lab/skill/${newlyUnlocked[0].slug}`, label: `Start ${newlyUnlocked[0].title}` }
-      : state.recommendation
-        ? { href: `/lab/skill/${state.recommendation.skill.slug}`, label: `Next: ${state.recommendation.skill.title}` }
-        : { href: "/roadmap", label: "See your roadmap" }
+    ? state.recommendation
+      ? { href: `/lab/skill/${state.recommendation.skill.slug}`, label: `Next on your path: ${state.recommendation.skill.title}` }
+      : { href: "/roadmap", label: "See your roadmap" }
     : wrongLesson
-      ? { href: `/course/lesson/${wrongLesson}`, label: "Review the lessons, then retry" }
+      ? { href: `/course/lesson/${wrongLesson}`, label: "Study it in Course, then retry" }
       : { href: `/lab/skill/${s.slug}`, label: "Back to skill" };
 
   return (
@@ -71,12 +69,12 @@ export default async function TestResult({
             <h2 className="font-bold">What changed</h2>
             <ul className="mt-3 space-y-2 text-sm text-white/80">
               <li>
-                Skill status: {before.bySlug[s.slug]?.status.replace("_", " ")} → <b>{s.status.replace("_", " ")}</b>
+                Skill status: {STATUS_LABEL[before.bySlug[s.slug]?.status ?? "not_proven"]} → <b>{STATUS_LABEL[s.status]}</b>
               </li>
               <li>
-                Readiness: {before.readiness.total}% → <b>{state.readiness.total}%</b>
+                Verified ({state.readiness.roleLevel?.title ?? "target level"}): {before.readiness.verifiedPct}% →{" "}
+                <b>{state.readiness.verifiedPct}%</b>
               </li>
-              {newlyUnlocked.length > 0 && <li>Unlocked: <b>{newlyUnlocked.map((k) => k.title).join(", ")}</b></li>}
             </ul>
           </div>
           <div className={card}>

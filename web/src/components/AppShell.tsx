@@ -1,16 +1,17 @@
 import Link from "next/link";
-import { BookOpen, FlaskConical, Map, UserRound } from "lucide-react";
+import { BookOpen, FlaskConical, Map, MessageCircle, UserRound } from "lucide-react";
 import { Logo } from "./Logo";
 import { signOut } from "@/app/actions/auth";
 
 // Logged-in layout (APP_SPEC §4): header with career switcher + tabs; bottom tab bar on mobile.
 
-export type Tab = "lab" | "course" | "roadmap" | "profile" | "none";
+export type Tab = "lab" | "course" | "roadmap" | "counselor" | "profile" | "none";
 
 const tabs: { key: Tab; href: string; label: string; Icon: typeof Map }[] = [
   { key: "lab", href: "/lab", label: "Skill Lab", Icon: FlaskConical },
   { key: "course", href: "/course", label: "Course", Icon: BookOpen },
   { key: "roadmap", href: "/roadmap", label: "Roadmap", Icon: Map },
+  { key: "counselor", href: "/counselor", label: "Counselor", Icon: MessageCircle },
   { key: "profile", href: "/profile", label: "Profile", Icon: UserRound },
 ];
 
@@ -96,7 +97,7 @@ export function AppShell({
       <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 md:pb-12">{children}</main>
 
       <nav
-        className={`fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-white/10 bg-indigo md:hidden ${user.role === "reviewer" ? "hidden" : ""}`}
+        className={`fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-white/10 bg-indigo md:hidden ${user.role === "reviewer" ? "hidden" : ""}`}
         aria-label="Main"
       >
         {tabs.map(({ key, href, label, Icon }) => (

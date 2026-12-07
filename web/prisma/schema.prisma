@@ -36,6 +36,10 @@ model User {
   assessmentResults AssessmentResult[]
   evidence          Evidence[]          @relation("EvidenceOwner")
   reviewedEvidence  Evidence[]          @relation("EvidenceReviewer")
+  claims            SkillClaim[]
+  cvUploads         CvUpload[]
+  counselorMemory   CounselorMemory?
+  chatMessages      ChatMessage[]
 }
 
 // ---------- Careers and skills ----------
@@ -57,6 +61,7 @@ model Career {
   users         UserCareer[]
   assessments   Assessment[]
   roadmapStages RoadmapStage[]
+  roleLevels    RoleLevel[]
 }
 
 enum UserCareerState {
@@ -65,13 +70,15 @@ enum UserCareerState {
 }
 
 model UserCareer {
-  userId   String
-  careerId String
-  state    UserCareerState @default(active)
-  chosenAt DateTime        @default(now())
+  userId      String
+  careerId    String
+  state       UserCareerState @default(active)
+  chosenAt    DateTime        @default(now())
+  roleLevelId String?         // target role level; null = the career's first level (Entry)
 
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  career Career @relation(fields: [careerId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  career    Career     @relation(fields: [careerId], references: [id], onDelete: Cascade)
+  roleLevel RoleLevel? @relation(fields: [roleLevelId], references: [id], onDelete: SetNull)
 
   @@id([userId, careerId])
 }
@@ -98,11 +105,14 @@ model Skill {
   tests      Test[]
   questions  Question[]
   evidence   EvidenceSkill[]
+  claims       SkillClaim[]
+  requirements SkillRequirement[]
 
   @@unique([careerId, slug])
 }
 
-// The prerequisite graph: skillId needs requiresSkillId to be Completed first.
+// The prerequisite graph: skillId builds on requiresSkillId. Guidance only: it orders the
+// recommended path and never blocks a test (PRODUCT_DECISIONS D15).
 model SkillPrereq {
   skillId         String
   requiresSkillId String
@@ -139,6 +149,7 @@ model Lesson {
   minutes    Int
   contentRef String
   order      Int
+  alsoHelps  String[]   @default([]) // extra skill slugs this lesson helps with (tags only)
 
   module   Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   progress LessonProgress[]
@@ -333,4 +344,133 @@ model RoadmapStage {
   career Career @relation(fields: [careerId], references: [id], onDelete: Cascade)
 
   @@unique([careerId, order])
+}
+
+// ---------- Job market (role levels, benchmarks, demand) ----------
+// Loaded from data/benchmarks/*.json and data/demand/*.json (D16, D17). Never invented in code.
+
+model RoleLevel {
+  id          String @id @default(cuid())
+  careerId    String
+  market      String @default("ID") // ISO country code. Indonesia only for now.
+  slug        String // entry | mid | senior
+  title       String
+  order       Int
+  summary     String
+  dataVersion String // version of the benchmark + demand files this row came from
+  salary      Json?  // { status: "ok" | "none", figures: [...], note } from the benchmark file
+
+  career       Career             @relation(fields: [careerId], references: [id], onDelete: Cascade)
+  requirements SkillRequirement[]
+  userCareers  UserCareer[]
+
+  @@unique([careerId, market, slug])
+}
+
+enum Importance {
+  required
+  plus
+}
+
+enum RequirementBasis {
+  market     // seen in job postings (sources listed)
+  assumption // Journee content-team assumption, not yet backed by market data
+}
+
+// Skill demand entry: how much a role level needs a skill, and why we think so.
+model SkillRequirement {
+  roleLevelId String
+  skillId     String
+  importance  Importance
+  basis       RequirementBasis
+  sources     Json // [{ title, url, retrievedAt, note }]
+
+  roleLevel RoleLevel @relation(fields: [roleLevelId], references: [id], onDelete: Cascade)
+  skill     Skill     @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([roleLevelId, skillId])
+}
+
+// ---------- On paper claims (D14) ----------
+// A claim says "I can do this". It is never proof. Only a passed test or accepted
+// evidence makes a skill Verified.
+
+enum ClaimSource {
+  cv
+  self
+  counselor
+}
+
+model SkillClaim {
+  id         String      @id @default(cuid())
+  userId     String
+  skillId    String
+  source     ClaimSource
+  note       String?     // what the claim rests on, e.g. "SQL (3 years at PT X)" from the CV
+  cvUploadId String?
+  createdAt  DateTime    @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill    Skill     @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  cvUpload CvUpload? @relation(fields: [cvUploadId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, skillId, source])
+}
+
+// ---------- CV / resume upload (D18) ----------
+
+enum CvStatus {
+  review    // extracted, waiting for the user to check the items
+  confirmed // the user saved the reviewed items as claims
+  failed    // extraction failed; error says why
+}
+
+model CvUpload {
+  id          String   @id @default(cuid())
+  userId      String
+  fileName    String
+  mimeType    String
+  size        Int
+  storageKey  String?  // encrypted file under storage/cv/, outside public paths
+  textSource  String   // docx | pdf | paste
+  status      CvStatus
+  provider    String?  // AI provider that read the CV, or "keywords"
+  extracted   Json?    // [{ kind, text, skillSlug, quote }]
+  error       String?
+  createdAt   DateTime @default(now())
+  confirmedAt DateTime?
+
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  claims SkillClaim[]
+
+  @@index([userId])
+}
+
+// ---------- Career counselor (D19) ----------
+
+model CounselorMemory {
+  userId    String   @id
+  summary   String   @default("") // short running summary of past chats
+  facts     Json     @default("[]") // facts the user told the counselor, e.g. ["Studies in the evening"]
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum ChatRole {
+  user
+  assistant
+}
+
+model ChatMessage {
+  id              String   @id @default(cuid())
+  userId          String
+  role            ChatRole
+  content         String
+  suggestedClaims String[] @default([]) // skill slugs the counselor suggests adding On paper
+  createdAt       DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }

@@ -2,6 +2,7 @@
 services:
   db:
     image: postgres:16.4-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: journee
       POSTGRES_PASSWORD: journee_dev

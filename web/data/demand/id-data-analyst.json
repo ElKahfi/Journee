@@ -1,0 +1,73 @@
+{
+  "career": "data-analyst",
+  "market": "ID",
+  "version": "2026-12-07.1",
+  "method": "Each entry says how much a role level needs a Journee skill. basis = market when job postings back it (sources listed), assumption when it is the Journee content team's judgement. Assumptions must be replaced with market data over time.",
+  "sources": {
+    "jobleads-yogyakarta": {
+      "title": "Data Analyst posting, Yogyakarta (JobLeads)",
+      "url": "https://www.jobleads.com/id/job/data-analyst--kota-yogyakarta--ea18390bfbccd6ccbee1fb5067f87590f",
+      "retrievedAt": "2026-12-07",
+      "note": "Asks for SQL and at least one visualization tool (Tableau, Power BI, Looker). Python or R is a plus. Seen in a search-result summary; page not opened."
+    },
+    "jobstreet-powerbi": {
+      "title": "Power BI job listings, West Java (Jobstreet)",
+      "url": "https://id.jobstreet.com/power-bi-jobs/in-Rumpin-West-Java",
+      "retrievedAt": "2026-12-07",
+      "note": "Lists SQL, Excel, Python/R, Power BI or Tableau. Seen in a search-result summary; page not opened."
+    },
+    "shecodes-staffinc": {
+      "title": "Data Analyst at Staffinc, South Jakarta (SheCodes)",
+      "url": "https://www.shecodes.io/jobs/data-analyst-staffinc-6ef88b",
+      "retrievedAt": "2026-12-07",
+      "note": "Skills listed: SQL, Data Analysis, Python, Dashboards. Level not stated. Seen in a search-result summary; page not opened."
+    }
+  },
+  "notCoveredByJournee": [
+    {
+      "skill": "Python or R for data manipulation",
+      "importance": "plus",
+      "levels": ["entry", "mid"],
+      "sources": ["jobleads-yogyakarta", "jobstreet-powerbi", "shecodes-staffinc"],
+      "note": "Postings ask for it often, sometimes as a plus. Journee has no Python skill yet."
+    }
+  ],
+  "levels": {
+    "entry": [
+      { "skill": "data-literacy", "importance": "required", "basis": "assumption" },
+      { "skill": "spreadsheet-analysis", "importance": "required", "basis": "market", "sources": ["jobstreet-powerbi"] },
+      { "skill": "statistics-basics", "importance": "required", "basis": "assumption" },
+      { "skill": "sql-fundamentals", "importance": "required", "basis": "market", "sources": ["jobleads-yogyakarta", "jobstreet-powerbi", "shecodes-staffinc"] },
+      { "skill": "data-visualization", "importance": "required", "basis": "market", "sources": ["jobleads-yogyakarta", "jobstreet-powerbi"] },
+      { "skill": "data-cleaning", "importance": "plus", "basis": "assumption" },
+      { "skill": "analytical-thinking", "importance": "plus", "basis": "assumption" },
+      { "skill": "dashboard-development", "importance": "plus", "basis": "market", "sources": ["shecodes-staffinc"] }
+    ],
+    "mid": [
+      { "skill": "data-literacy", "importance": "required", "basis": "assumption" },
+      { "skill": "spreadsheet-analysis", "importance": "required", "basis": "market", "sources": ["jobstreet-powerbi"] },
+      { "skill": "statistics-basics", "importance": "required", "basis": "assumption" },
+      { "skill": "sql-fundamentals", "importance": "required", "basis": "market", "sources": ["jobleads-yogyakarta", "jobstreet-powerbi", "shecodes-staffinc"] },
+      { "skill": "data-visualization", "importance": "required", "basis": "market", "sources": ["jobleads-yogyakarta", "jobstreet-powerbi"] },
+      { "skill": "data-cleaning", "importance": "required", "basis": "assumption" },
+      { "skill": "analytical-thinking", "importance": "required", "basis": "assumption" },
+      { "skill": "dashboard-development", "importance": "required", "basis": "market", "sources": ["shecodes-staffinc"] },
+      { "skill": "advanced-sql", "importance": "plus", "basis": "assumption" },
+      { "skill": "business-reporting", "importance": "plus", "basis": "assumption" },
+      { "skill": "real-world-project", "importance": "plus", "basis": "assumption" }
+    ],
+    "senior": [
+      { "skill": "data-literacy", "importance": "required", "basis": "assumption" },
+      { "skill": "spreadsheet-analysis", "importance": "required", "basis": "assumption" },
+      { "skill": "statistics-basics", "importance": "required", "basis": "assumption" },
+      { "skill": "sql-fundamentals", "importance": "required", "basis": "assumption" },
+      { "skill": "data-visualization", "importance": "required", "basis": "assumption" },
+      { "skill": "data-cleaning", "importance": "required", "basis": "assumption" },
+      { "skill": "analytical-thinking", "importance": "required", "basis": "assumption" },
+      { "skill": "dashboard-development", "importance": "required", "basis": "assumption" },
+      { "skill": "advanced-sql", "importance": "required", "basis": "assumption" },
+      { "skill": "business-reporting", "importance": "required", "basis": "assumption" },
+      { "skill": "real-world-project", "importance": "required", "basis": "assumption" }
+    ]
+  }
+}

@@ -18,10 +18,11 @@ export async function submitTest(form: FormData) {
     include: { questions: true, skill: { include: { career: true } } },
   });
 
-  // Re-check access on the server: never trust the page.
+  // Re-check on the server: never trust the page. Tests are open to everyone (D15);
+  // only the retake cooldown applies.
   const state = await loadCareerState(user.id, { careerSlug: test.skill.career.slug });
   const s = state.bySlug[test.skill.slug];
-  if (!s?.prereqsMet || s.cooldownUntil || test.questions.length === 0) redirect(`/lab/skill/${test.skill.slug}`);
+  if (!s || s.cooldownUntil || test.questions.length === 0) redirect(`/lab/skill/${test.skill.slug}`);
 
   const submitted = JSON.parse(String(form.get("answers") ?? "[]")) as Submitted[];
   const graded = test.questions.map((q) => {

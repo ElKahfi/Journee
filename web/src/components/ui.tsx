@@ -16,23 +16,38 @@ export const btn = {
 export const card = "rounded-2xl border border-white/10 bg-card p-5";
 
 export const STATUS_COLOR: Record<SkillStatus, string> = {
-  completed: "#3fbf7f",
-  in_progress: "#f2c14e",
-  available: "#8b8ff0",
-  locked: "#6b6a7d",
+  verified: "#3fbf7f",
+  on_paper: "#8b8ff0",
+  attempted: "#f2c14e",
+  not_proven: "#6b6a7d",
 };
 
 export function StatusChip({ status }: { status: SkillStatus }) {
   const cls: Record<SkillStatus, string> = {
-    completed: "bg-status-completed/20 text-status-completed",
-    in_progress: "bg-status-progress/20 text-status-progress",
-    available: "bg-status-available/20 text-status-available",
-    locked: "bg-white/10 text-white/60",
+    verified: "bg-status-completed/20 text-status-completed",
+    on_paper: "border border-dashed border-status-available/70 text-status-available",
+    attempted: "bg-status-progress/20 text-status-progress",
+    not_proven: "bg-white/10 text-white/60",
   };
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${cls[status]}`}>
-      {status === "completed" && "✓ "}
+      {status === "verified" && "✓ "}
       {STATUS_LABEL[status]}
+    </span>
+  );
+}
+
+export function ImportanceChip({ importance, basis }: { importance: "required" | "plus" | null; basis?: "market" | "assumption" | null }) {
+  if (!importance) return null;
+  return (
+    <span
+      className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${
+        importance === "required" ? "bg-ember/25 text-ember" : "bg-white/10 text-white/70"
+      }`}
+      title={basis === "market" ? "Backed by job postings" : basis === "assumption" ? "Journee assumption, not yet backed by market data" : undefined}
+    >
+      {importance === "required" ? "Required" : "Plus"}
+      {basis === "assumption" ? "*" : ""}
     </span>
   );
 }

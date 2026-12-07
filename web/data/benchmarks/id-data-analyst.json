@@ -1,0 +1,78 @@
+{
+  "career": "data-analyst",
+  "market": "ID",
+  "version": "2026-12-07.1",
+  "currency": "IDR",
+  "warning": "All figures come from salary-aggregator search-result summaries read on 2026-12-07. The source pages were not opened. Definitions differ between sources. Verify each figure on its page before you rely on it.",
+  "levels": [
+    {
+      "slug": "entry",
+      "title": "Entry level",
+      "order": 1,
+      "summary": "0–2 years. Junior analyst or intern-to-hire. Works on defined questions with guidance.",
+      "salary": {
+        "status": "none",
+        "note": "No reliable benchmark yet. PayScale's early-career page shows about Rp 4,979,118 per year, which is not plausible next to the other levels. It is excluded.",
+        "figures": []
+      }
+    },
+    {
+      "slug": "mid",
+      "title": "Mid level",
+      "order": 2,
+      "summary": "About 2–5 years. Owns analyses end to end and builds dashboards for stakeholders.",
+      "salary": {
+        "status": "ok",
+        "note": "Base pay, annual.",
+        "figures": [
+          {
+            "label": "PayScale · Data Analyst · Mid-Career",
+            "basis": "base pay, annual",
+            "median": 155501912,
+            "p25": 60000000,
+            "p75": 189000000,
+            "url": "https://www.payscale.com/research/ID/Job=Data_Analyst/Salary/1d131ef3/Mid-Career",
+            "retrievedAt": "2026-12-07",
+            "sourceDate": "2026 (as labeled on the page)",
+            "note": "From a search-result summary. Page not opened."
+          }
+        ]
+      }
+    },
+    {
+      "slug": "senior",
+      "title": "Senior level",
+      "order": 3,
+      "summary": "About 5+ years. Leads analysis work, advanced SQL, reporting to leadership.",
+      "salary": {
+        "status": "ok",
+        "note": "Base pay, annual.",
+        "figures": [
+          {
+            "label": "PayScale · Senior Data Analyst",
+            "basis": "base pay, annual",
+            "median": 191749674,
+            "p25": 128000000,
+            "p75": 265000000,
+            "url": "https://www.payscale.com/research/ID/Job=Senior_Data_Analyst/Salary",
+            "retrievedAt": "2026-12-07",
+            "sourceDate": "2025",
+            "note": "Average base pay. From a search-result summary. Page not opened."
+          }
+        ]
+      }
+    }
+  ],
+  "marketWide": [
+    {
+      "label": "Levels.fyi · Data Analyst · Jakarta (all levels)",
+      "basis": "total compensation, annual",
+      "p25": 116075648,
+      "p75": 256673256,
+      "url": "https://www.levels.fyi/t/data-analyst/locations/jakarta-idn",
+      "retrievedAt": "2026-12-07",
+      "sourceDate": "updated 2025-12-15",
+      "note": "Not split by level. From a search-result summary. Page not opened."
+    }
+  ]
+}

@@ -9,9 +9,11 @@
     "lint": "eslint",
     "db:up": "docker compose up -d",
     "db:seed": "prisma db seed",
-    "db:migrate": "prisma migrate dev"
+    "db:migrate": "prisma migrate dev",
+    "db:market": "tsx prisma/sync-market.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@prisma/client": "6.19.0",
     "lucide-react": "0.468.0",
     "next": "15.5.29",

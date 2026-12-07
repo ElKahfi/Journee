@@ -13,7 +13,7 @@ const hours = ["1–2 hours", "3–5 hours", "6–10 hours", "10+ hours"];
 export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ career?: string }> }) {
   const user = await requireUser();
   const { career: slug = "data-analyst" } = await searchParams;
-  const career = await db.career.findUnique({ where: { slug } });
+  const career = await db.career.findUnique({ where: { slug }, include: { roleLevels: { orderBy: { order: "asc" } } } });
   if (!career) notFound();
 
   const select =
@@ -56,6 +56,24 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
                 ))}
               </select>
             </label>
+            {career.roleLevels.length > 0 && (
+              <fieldset>
+                <legend className="text-sm font-semibold">Which level of job are you aiming for?</legend>
+                <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                  {career.roleLevels.map((l, i) => (
+                    <label
+                      key={l.id}
+                      className="cursor-pointer rounded-lg border border-white/15 px-3 py-2 text-sm has-[:checked]:border-sun has-[:checked]:bg-sun/15"
+                    >
+                      <input type="radio" name="roleLevelId" value={l.id} defaultChecked={i === 0} className="sr-only" />
+                      <span className="block font-bold">{l.title}</span>
+                      <span className="block text-xs text-white/60">{l.summary}</span>
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-1 text-xs text-white/50">Indonesia only for now. You can change it later in your profile.</p>
+              </fieldset>
+            )}
             <fieldset>
               <legend className="text-sm font-semibold">Time you can spend each week</legend>
               <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">

@@ -18,7 +18,7 @@ export default async function TestPage({ params }: { params: Promise<{ id: strin
   });
   if (!test) notFound();
   const s = state.bySlug[test.skill.slug];
-  if (!s || !s.prereqsMet || s.cooldownUntil || test.questions.length === 0) redirect(`/lab/skill/${test.skill.slug}`);
+  if (!s || s.cooldownUntil || test.questions.length === 0) redirect(`/lab/skill/${test.skill.slug}`);
 
   return (
     <AppShell user={user} active="lab" careerTitle={state.careerTitle}>

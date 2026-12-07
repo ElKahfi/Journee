@@ -10,6 +10,7 @@ import { careers } from "../src/content/careers";
 import { assessmentQuestions, skills, stages, DATA_ANALYST } from "../src/content/data-analyst";
 import { hashPassword } from "../src/lib/password";
 import { shuffleQuestion } from "../src/content/shuffle";
+import { syncMarket } from "../src/content/market";
 
 const db = new PrismaClient();
 
@@ -107,6 +108,9 @@ async function main() {
       data: { careerId: da.id, order: st.order, title: st.title, doneRule: st.rule },
     });
   }
+
+  // Job market: role levels, skill demand, lesson tags (data/benchmarks, data/demand)
+  await syncMarket(db);
 
   // ---- Demo learner: state matches the Figma skill map ----
   const demo = await db.user.create({

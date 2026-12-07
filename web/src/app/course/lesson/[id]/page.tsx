@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { lessonContent } from "@/content/data-analyst";
 import { AppShell } from "@/components/AppShell";
 import { LessonCheck } from "./LessonCheck";
+import { SkillTags } from "@/components/CourseView";
 
 // Lesson player (APP_SPEC §5.14): content, knowledge check, mark complete, next lesson.
 
@@ -45,6 +46,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
           {done && <span className="rounded-full bg-status-completed/20 px-2.5 py-0.5 font-bold text-status-completed">✓ Done</span>}
         </div>
         <h1 className="mt-3 text-2xl font-extrabold sm:text-3xl">{content.title}</h1>
+        <SkillTags slugs={[skill.slug, ...lesson.alsoHelps]} state={state} />
 
         <div className="mt-6 space-y-4 leading-relaxed text-white/85">
           {content.body.map((p) => (
